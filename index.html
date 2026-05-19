@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AuraFit â€“ Premium Fitness & Calorie Planner</title>
+    <meta name="description" content="A high-performance glassmorphic dashboard to track daily calories, water intake, high-protein athletic nutrition, weekly workouts, and custom BMI/BMR/TDEE calculations.">
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    
+    <link rel="stylesheet" href="style.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/lucide/dist/umd/lucide.min.js"></script>
+</head>
+<body>
+    
+    <div class="animated-bg">
+        <div class="bg-blob blob-1"></div>
+        <div class="bg-blob blob-2"></div>
+        <div class="bg-blob blob-3"></div>
+        <div class="bg-blob blob-4"></div>
+    </div>
+
+    <div class="login-overlay active" id="login-overlay">
+        <div class="login-card glass-panel">
+            <div class="login-header">
+                <i data-lucide="zap" class="login-logo-icon" width="44" height="44" style="color: var(--primary); filter: drop-shadow(0 0 10px var(--primary-glow));"></i>
+                <h2 class="login-title">AuraFit</h2>
+                <p class="login-subtitle">Configure your custom fitness profile to enter the dashboard</p>
+            </div>
+            
+            <form id="login-onboarding-form" novalidate>
+                <div class="form-group">
+                    <label class="form-label" for="login-name">Athlete Name</label>
+                    <input class="form-input" type="text" id="login-name" placeholder="e.g. Alex Champion" required autocomplete="off">
+                    <div class="error-hint" id="login-error-name">Please enter a valid name (min 2 characters).</div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="login-height">Height (cm)</label>
+                        <input class="form-input" type="number" id="login-height" value="172" min="100" max="220" required>
+                        <div class="error-hint" id="login-error-height">Height must be 100 to 220 cm.</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="login-weight">Weight (kg)</label>
+                        <input class="form-input" type="number" id="login-weight" value="68" min="30" max="180" required>
+                        <div class="error-hint" id="login-error-weight">Weight must be 30 to 180 kg.</div>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="login-sex">Biological Sex</label>
+                        <select class="form-input" id="login-sex" style="padding-top: 0.65rem; padding-bottom: 0.65rem;">
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                            <option value="non-binary">Other</option>
+                            <option value="secret">Private</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="login-calories">Daily Calorie Target (kcal)</label>
+                        <input class="form-input" type="number" id="login-calories" value="2000" min="1000" max="5000" required>
+                        <div class="error-hint" id="login-error-calories">Target must be 1,000 to 5,000.</div>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn-primary" style="width: 100%; margin-top: 1.5rem; padding: 0.95rem;">
+                    <i data-lucide="arrow-right-circle" width="18" height="18"></i> Start Athlete Journey
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="app-container">
+
+        <aside class="sidebar">
+            <div class="logo-container">
+                <i data-lucide="zap" class="logo-icon" width="28" height="28"></i>
+                <span class="logo-text">AuraFit</span>
+            </div>
+            
+            <ul class="nav-links">
+                <li class="nav-item">
+                    <button class="nav-link active" data-tab="dashboard-tab" id="nav-dashboard">
+                        <i data-lucide="layout-dashboard"></i>
+                        <span>Dashboard</span>
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link" data-tab="diet-tab" id="nav-diet">
+                        <i data-lucide="utensils"></i>
+                        <span>Diet & Calories</span>
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link" data-tab="workout-tab" id="nav-workout">
+                        <i data-lucide="dumbbell"></i>
+                        <span>Workout Planner</span>
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link" data-tab="calculator-tab" id="nav-calculator">
+                        <i data-lucide="calculator"></i>
+                        <span>BMI & Goals</span>
+                    </button>
+                </li>
+            </ul>
+            
+            <div class="sidebar-footer">
+                <div class="user-badge" id="sidebar-user-badge">A</div>
+                <div class="user-info">
+                    <h4 id="sidebar-user-name">Athlete</h4>
+                    <p>Level 5 Tracker</p>
+                </div>
+                <button class="btn-logout" id="btn-logout" title="Reset Profile / Log Out" style="margin-left: auto; background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 4px; display: flex; align-items: center; justify-content: center; transition: var(--transition);">
+                    <i data-lucide="log-out" width="18" height="18"></i>
+                </button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+
+            <header class="top-header">
+                <div class="header-title">
+                    <h1 id="greeting-title">Hello, Champion!</h1>
+                    <p id="greeting-subtitle">Fuel your body and crush your limits today.</p>
+                </div>
+                <div class="quick-stats-bar">
+                    
+                    <div class="date-badge glass-panel">
+                        <i data-lucide="calendar" width="18" height="18"></i>
+                        <span id="current-date-text">Monday, May 18</span>
+                    </div>
+                    
+                    <div class="date-badge glass-panel">
+                        <i data-lucide="flame" width="18" height="18" style="color: #f59e0b;"></i>
+                        <span id="header-streak-text">3 Days Streak</span>
+                    </div>
+                </div>
+            </header>
+
+            <section id="dashboard-tab" class="tab-content-panel active">
+                <div class="dashboard-grid">
+
+                    <div class="glass-panel widget-card emerald col-lg-4" style="grid-column: span 4;">
+                        <div class="widget-header">
+                            <span class="widget-title">Daily Calorie Target</span>
+                            <div class="widget-icon-box">
+                                <i data-lucide="activity" width="18" height="18"></i>
+                            </div>
+                        </div>
+                        <div class="calorie-ring-container">
+                            <svg class="calorie-ring-svg" width="140" height="140">
+                                <circle class="ring-bg" cx="70" cy="70" r="60"></circle>
+                                <circle class="ring-progress" id="dashboard-calorie-ring" cx="70" cy="70" r="60"></circle>
+                            </svg>
+                            <div class="ring-value">
+                                <span class="val" id="dashboard-calories-current">0</span>
+                                <span class="lbl">/ <span id="dashboard-calories-goal">2,000</span> kcal</span>
+                            </div>
+                        </div>
+
+                        <div class="macro-bars">
+                            <div class="macro-progress-container">
+                                <div class="macro-info">
+                                    <span class="macro-name">Protein</span>
+                                    <span class="macro-val"><span id="macro-protein-current">0</span>g / <span id="macro-protein-goal">80</span>g</span>
+                                </div>
+                                <div class="macro-bar-bg">
+                                    <div class="macro-bar-fill p-fill" id="macro-protein-bar"></div>
+                                </div>
+                            </div>
+                            <div class="macro-progress-container">
+                                <div class="macro-info">
+                                    <span class="macro-name">Carbs</span>
+                                    <span class="macro-val"><span id="macro-carbs-current">0</span>g / <span id="macro-carbs-goal">220</span>g</span>
+                                </div>
+                                <div class="macro-bar-bg">
+                                    <div class="macro-bar-fill c-fill" id="macro-carbs-bar"></div>
+                                </div>
+                            </div>
+                            <div class="macro-progress-container">
+                                <div class="macro-info">
+                                    <span class="macro-name">Fats</span>
+                                    <span class="macro-val"><span id="macro-fats-current">0</span>g / <span id="macro-fats-goal">65</span>g</span>
+                                </div>
+                                <div class="macro-bar-bg">
+                                    <div class="macro-bar-fill f-fill" id="macro-fats-bar"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel widget-card info col-lg-4" style="grid-column: span 4;">
+                        <div class="widget-header">
+                            <span class="widget-title">Water Hydration</span>
+                            <div class="widget-icon-box">
+                                <i data-lucide="droplet" width="18" height="18"></i>
+                            </div>
+                        </div>
+                        
+                        <div class="water-container">
+                            <div class="water-amount">
+                                <span id="water-current-text">0.0</span> L <span style="font-size: 0.95rem; font-weight: 500; color: var(--text-secondary);">/ 3.0 L</span>
+                            </div>
+
+                            <div class="water-glasses" id="water-cups-grid">
+                                <div class="glass-cup" data-index="0"></div>
+                                <div class="glass-cup" data-index="1"></div>
+                                <div class="glass-cup" data-index="2"></div>
+                                <div class="glass-cup" data-index="3"></div>
+                                <div class="glass-cup" data-index="4"></div>
+                                <div class="glass-cup" data-index="5"></div>
+                                <div class="glass-cup" data-index="6"></div>
+                                <div class="glass-cup" data-index="7"></div>
+                                <div class="glass-cup" data-index="8"></div>
+                                <div class="glass-cup" data-index="9"></div>
+                                <div class="glass-cup" data-index="10"></div>
+                                <div class="glass-cup" data-index="11"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="water-btn-group">
+                            <button class="btn-primary" id="btn-add-water" style="flex: 1;">
+                                <i data-lucide="plus"></i> Add 250ml
+                            </button>
+                            <button class="btn-secondary" id="btn-reset-water">Reset</button>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel widget-card warning col-lg-4" style="grid-column: span 4;">
+                        <div class="widget-header">
+                            <span class="widget-title">Veg-Habit Streak</span>
+                            <div class="widget-icon-box">
+                                <i data-lucide="award" width="18" height="18"></i>
+                            </div>
+                        </div>
+                        
+                        <div style="display: flex; flex-direction: column; gap: 1rem; justify-content: center; height: 100%;">
+                            <div class="streak-cluster">
+                                <div class="leaf-glow-box active" id="veg-leaf-streak-badge">
+                                    <i data-lucide="leaf"></i>
+                                </div>
+                                <div>
+                                    <div class="streak-count" id="streak-days-display">3 Days</div>
+                                    <div style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 500;">Consecutive Clean Logging!</div>
+                                </div>
+                            </div>
+                            <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.4;">
+                                Keep logging your green meals and marking daily workouts to protect and grow your green plant-streak badge!
+                            </p>
+                        </div>
+                        
+                        <button class="btn-secondary" id="btn-increment-streak" style="margin-top: 1rem; width: 100%;">
+                            <i data-lucide="flame" width="16" height="16"></i> I Stayed Clean Today!
+                        </button>
+                    </div>
+
+                    <div class="glass-panel widget-card teal col-lg-8" style="grid-column: span 8;">
+                        <div class="widget-header">
+                            <span class="widget-title">Weight & Calorie Progress</span>
+                            <div class="widget-icon-box">
+                                <i data-lucide="trending-up" width="18" height="18"></i>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="weightCalorieChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel recipe-card widget-card col-lg-4" style="grid-column: span 4; border: 1px solid var(--border-hover);">
+                        <div class="widget-header" style="margin-bottom: 0.5rem;">
+                            <span class="widget-title" style="color: var(--primary); font-weight: 700; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px;">High Protein Recipe</span>
+                            <button class="btn-delete" id="btn-next-recipe" title="Next Recipe">
+                                <i data-lucide="refresh-cw" width="16" height="16"></i>
+                            </button>
+                        </div>
+                        <div class="recipe-title" id="recipe-name">High-Protein Tandoori Paneer Tikka Salad</div>
+                        <div class="recipe-desc" id="recipe-description">Succulent cottage cheese (paneer) cubes marinated in Greek yogurt and stone-ground spices, clay-oven grilled with vibrant bell peppers and red onions, served on a bed of fresh greens.</div>
+                        
+                        <div style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.5rem;">Nutrition Profile:</div>
+                        <div class="recipe-meta-badges">
+                            <span class="badge-tag" id="recipe-cal">390 kcal</span>
+                            <span class="badge-tag" id="recipe-pro" style="background: rgba(20, 184, 166, 0.08); color: var(--accent); border-color: rgba(20, 184, 166, 0.15);">26g Protein</span>
+                            <span class="badge-tag" id="recipe-carb" style="background: rgba(245, 158, 11, 0.08); color: var(--warning); border-color: rgba(245, 158, 11, 0.15);">22g Carbs</span>
+                        </div>
+                        
+                        <button class="btn-primary" id="btn-cook-recipe" style="margin-top: 1.25rem; width: 100%;">
+                            <i data-lucide="plus-circle" width="16" height="16"></i> Quick Add to Daily Logs
+                        </button>
+                    </div>
+
+                </div>
+            </section>
+
+            <section id="diet-tab" class="tab-content-panel">
+                <div class="dashboard-grid">
+
+                    <div class="glass-panel widget-card col-lg-5" style="grid-column: span 5; padding: 1.75rem;">
+                        <h2 class="widget-title" style="font-size: 1.3rem; margin-bottom: 1.5rem; color: var(--text-primary);">
+                            <i data-lucide="plus-square" style="color: var(--primary); vertical-align: middle; margin-right: 0.5rem;"></i> Log Wholesome Meal
+                        </h2>
+                        
+                        <form id="meal-logging-form" novalidate>
+                            <div class="form-group">
+                                <label class="form-label" for="meal-input-name">Meal Description</label>
+                                <input class="form-input" type="text" id="meal-input-name" placeholder="e.g. Paneer Tikka Roll / Soya Bhurji" required>
+                                <div class="error-hint" id="meal-error-name">Please specify a meal name (min 3 chars).</div>
+                            </div>
+                            
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label" for="meal-input-calories">Calories (kcal)</label>
+                                    <input class="form-input" type="number" id="meal-input-calories" placeholder="e.g. 350" min="1" max="3000" required>
+                                    <div class="error-hint" id="meal-error-calories">Must be 1 to 3000.</div>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label class="form-label" for="meal-input-category">Meal Category</label>
+                                    <select class="form-input" id="meal-input-category" style="padding-top: 0.65rem; padding-bottom: 0.65rem;">
+                                        <option value="Breakfast">Breakfast</option>
+                                        <option value="Lunch">Lunch</option>
+                                        <option value="Dinner">Dinner</option>
+                                        <option value="Snack">Snack</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="form-row" style="grid-template-columns: repeat(3, 1fr); gap: 0.75rem;">
+                                <div class="form-group">
+                                    <label class="form-label" for="meal-input-protein">Protein (g)</label>
+                                    <input class="form-input" type="number" id="meal-input-protein" placeholder="g" min="0" max="200">
+                                    <div class="error-hint" id="meal-error-protein">Max 200.</div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="meal-input-carbs">Carbs (g)</label>
+                                    <input class="form-input" type="number" id="meal-input-carbs" placeholder="g" min="0" max="400">
+                                    <div class="error-hint" id="meal-error-carbs">Max 400.</div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="meal-input-fats">Fats (g)</label>
+                                    <input class="form-input" type="number" id="meal-input-fats" placeholder="g" min="0" max="150">
+                                    <div class="error-hint" id="meal-error-fats">Max 150.</div>
+                                </div>
+                            </div>
+                            
+                            <button type="submit" class="btn-primary" style="width: 100%; margin-top: 1.25rem;">
+                                <i data-lucide="save"></i> Save Logged Meal
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="glass-panel widget-card col-lg-7" style="grid-column: span 7; padding: 1.75rem; display: flex; flex-direction: column;">
+
+                        <div style="display: flex; gap: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.75rem; margin-bottom: 1.25rem;">
+                            <button class="btn-secondary" id="diet-subtab-library-btn" style="background: rgba(16, 185, 129, 0.1); border-color: var(--primary); color: var(--primary); padding: 0.5rem 1rem; font-size: 0.85rem;">
+                                <i data-lucide="book-open" width="16" height="16"></i> Veg Food Library
+                            </button>
+                            <button class="btn-secondary" id="diet-subtab-logs-btn" style="padding: 0.5rem 1rem; font-size: 0.85rem;">
+                                <i data-lucide="list" width="16" height="16"></i> Today's Logs (<span id="diet-logged-count">0</span>)
+                            </button>
+                        </div>
+
+                        <div id="diet-subtab-library">
+                            <div class="library-search-container">
+                                <i data-lucide="search" class="search-icon" width="18" height="18"></i>
+                                <input class="form-input library-search-input" type="text" id="food-library-search" placeholder="Search protein-rich North Indian foods (Paneer, Chana, Sattu, Soya)...">
+                            </div>
+                            
+                            <div class="food-library-list" id="food-library-items-box">
+                                
+                            </div>
+                        </div>
+
+                        <div id="diet-subtab-logs" style="display: none; flex-grow: 1; flex-direction: column;">
+                            <div class="meal-logs-container" id="today-meal-logs-list">
+                                <div style="text-align: center; color: var(--text-muted); padding: 3rem 0;">
+                                    <i data-lucide="coffee" width="32" height="32" style="margin-bottom: 0.75rem; opacity: 0.5;"></i>
+                                    <p>No meals logged for today yet. Start logging above!</p>
+                                </div>
+                            </div>
+
+                            <div style="margin-top: auto; border-top: 1px solid var(--border); padding-top: 1rem; display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <span style="font-size: 0.8rem; color: var(--text-secondary);">Logged Calories</span>
+                                    <div style="font-family: var(--font-heading); font-size: 1.4rem; font-weight: 700; color: var(--primary);">
+                                        <span id="diet-log-total-cals">0</span> kcal
+                                    </div>
+                                </div>
+                                <button class="btn-secondary" id="btn-clear-all-meals" style="padding: 0.5rem 0.75rem; color: var(--danger); border-color: rgba(239, 68, 68, 0.2);">
+                                    <i data-lucide="trash-2" width="14" height="14"></i> Clear All
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+            </section>
+
+            <section id="workout-tab" class="tab-content-panel">
+                <div class="top-header" style="margin-bottom: 1rem;">
+                    <div class="header-title">
+                        <span class="widget-title" style="font-size: 1.2rem; color: var(--text-primary);">Weekly Functional Training</span>
+                        <p style="font-size: 0.85rem; color: var(--text-secondary);">Track daily activity, log workouts, and hit your weekly goal.</p>
+                    </div>
+                    <button class="btn-primary" id="btn-trigger-custom-workout">
+                        <i data-lucide="plus"></i> Add Custom Workout
+                    </button>
+                </div>
+
+                <div class="workout-grid" id="weekly-workout-grid">
+                    
+                </div>
+
+                <div class="glass-panel" style="padding: 1.5rem; display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 2rem; flex-wrap: wrap; margin-bottom: 1rem;">
+                    <div style="display: flex; gap: 2.5rem; flex-wrap: wrap;">
+                        <div>
+                            <span style="font-size: 0.8rem; color: var(--text-secondary);">Weekly Workouts Completed</span>
+                            <div style="font-family: var(--font-heading); font-size: 1.8rem; font-weight: 800; color: var(--primary); margin-top: 0.25rem;">
+                                <span id="workout-stat-completed">0</span> / 7 Days
+                            </div>
+                        </div>
+                        <div>
+                            <span style="font-size: 0.8rem; color: var(--text-secondary);">Total Calories Burned</span>
+                            <div style="font-family: var(--font-heading); font-size: 1.8rem; font-weight: 800; color: var(--accent); margin-top: 0.25rem;">
+                                <span id="workout-stat-calories">0</span> kcal
+                            </div>
+                        </div>
+                        <div>
+                            <span style="font-size: 0.8rem; color: var(--text-secondary);">Active Time</span>
+                            <div style="font-family: var(--font-heading); font-size: 1.8rem; font-weight: 800; color: var(--warning); margin-top: 0.25rem;">
+                                <span id="workout-stat-minutes">0</span> mins
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button class="btn-secondary" id="btn-reset-weekly-workouts">
+                        <i data-lucide="rotate-ccw" width="16" height="16"></i> Reset Weekly Planner
+                    </button>
+                </div>
+
+                <div class="glass-panel" style="padding: 2rem; display: flex; flex-direction: column; gap: 1.5rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 1.25rem;">
+                        <div>
+                            <h3 style="font-family: var(--font-heading); font-size: 1.4rem; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 0.5rem; margin: 0;">
+                                <i data-lucide="book-open" style="color: var(--primary);"></i>
+                                <span id="exercise-guide-title">Chest & Tricep Day Exercises</span>
+                            </h3>
+                            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem; margin-bottom: 0;">
+                                Click on any day card in the planner above to explore its full set of exercises and target splits!
+                            </p>
+                        </div>
+                        <div id="exercise-guide-muscle-badge" class="badge-tag" style="font-size: 0.85rem; padding: 0.5rem 1rem; background: rgba(16, 185, 129, 0.15); color: var(--primary); border-color: rgba(16, 185, 129, 0.3); font-weight: 700; margin: 0;">
+                            Target: Chest, Triceps
+                        </div>
+                    </div>
+
+                    <div class="exercise-list-grid" id="exercise-guide-list">
+                        
+                    </div>
+                </div>
+            </section>
+
+            <section id="calculator-tab" class="tab-content-panel">
+                <div class="calculator-grid">
+
+                    <div class="glass-panel widget-card col-lg-6" style="grid-column: span 6; padding: 2rem;">
+                        <h2 class="widget-title" style="font-size: 1.3rem; margin-bottom: 2rem; color: var(--text-primary);">
+                            <i data-lucide="sliders" style="color: var(--primary); vertical-align: middle; margin-right: 0.5rem;"></i> Smart Body Metrics
+                        </h2>
+
+                        <div class="form-group" style="margin-bottom: 1.75rem;">
+                            <label class="form-label" style="margin-bottom: 0.75rem;">Biological Sex</label>
+                            <div class="radio-cards-group">
+                                <label class="radio-card">
+                                    <input type="radio" name="calc-sex" value="male" checked>
+                                    <div class="radio-card-content">
+                                        <i data-lucide="mars"></i>
+                                        <span>Male</span>
+                                    </div>
+                                </label>
+                                <label class="radio-card">
+                                    <input type="radio" name="calc-sex" value="female">
+                                    <div class="radio-card-content">
+                                        <i data-lucide="venus"></i>
+                                        <span>Female</span>
+                                    </div>
+                                </label>
+                                <label class="radio-card">
+                                    <input type="radio" name="calc-sex" value="non-binary">
+                                    <div class="radio-card-content">
+                                        <i data-lucide="smile"></i>
+                                        <span>Other</span>
+                                    </div>
+                                </label>
+                                <label class="radio-card">
+                                    <input type="radio" name="calc-sex" value="secret">
+                                    <div class="radio-card-content">
+                                        <i data-lucide="eye-off"></i>
+                                        <span>Private</span>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="slider-container">
+                            <div class="slider-header">
+                                <span>Height</span>
+                                <span class="slider-val"><span id="lbl-val-height">172</span> cm</span>
+                            </div>
+                            <input type="range" class="custom-range-slider" id="slider-height" min="100" max="220" value="172">
+                        </div>
+
+                        <div class="slider-container">
+                            <div class="slider-header">
+                                <span>Weight</span>
+                                <span class="slider-val"><span id="lbl-val-weight">68</span> kg</span>
+                            </div>
+                            <input type="range" class="custom-range-slider" id="slider-weight" min="30" max="180" value="68">
+                        </div>
+
+                        <div class="slider-container" style="margin-bottom: 1.75rem;">
+                            <div class="slider-header">
+                                <span>Age</span>
+                                <span class="slider-val"><span id="lbl-val-age">26</span> Years</span>
+                            </div>
+                            <input type="range" class="custom-range-slider" id="slider-age" min="15" max="90" value="26">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" style="margin-bottom: 0.75rem;">Daily Physical Activity</label>
+                            <div class="activity-cards-group">
+                                <label class="radio-card">
+                                    <input type="radio" name="calc-activity" value="sedentary" checked>
+                                    <div class="activity-card-content">
+                                        <i data-lucide="coffee" style="color: var(--text-secondary);"></i>
+                                        <div class="activity-card-info">
+                                            <h6>Sedentary</h6>
+                                            <p>Desk job, minimal traditional workouts (BMR x 1.2)</p>
+                                        </div>
+                                    </div>
+                                </label>
+                                <label class="radio-card">
+                                    <input type="radio" name="calc-activity" value="light">
+                                    <div class="activity-card-content">
+                                        <i data-lucide="footprints" style="color: var(--text-secondary);"></i>
+                                        <div class="activity-card-info">
+                                            <h6>Light Active</h6>
+                                            <p>1 to 3 light yoga/walks sessions per week (BMR x 1.375)</p>
+                                        </div>
+                                    </div>
+                                </label>
+                                <label class="radio-card">
+                                    <input type="radio" name="calc-activity" value="moderate">
+                                    <div class="activity-card-content">
+                                        <i data-lucide="heart-handshake" style="color: var(--text-secondary);"></i>
+                                        <div class="activity-card-info">
+                                            <h6>Moderate Active</h6>
+                                            <p>3 to 5 high-energy workouts per week (BMR x 1.55)</p>
+                                        </div>
+                                    </div>
+                                </label>
+                                <label class="radio-card">
+                                    <input type="radio" name="calc-activity" value="very">
+                                    <div class="activity-card-content">
+                                        <i data-lucide="zap" style="color: var(--text-secondary);"></i>
+                                        <div class="activity-card-info">
+                                            <h6>Very Active</h6>
+                                            <p>Daily intense training, athletic workload (BMR x 1.725)</p>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel widget-card col-lg-6" style="grid-column: span 6; padding: 2rem; display: flex; flex-direction: column; justify-content: space-between;">
+                        <div>
+                            <h2 class="widget-title" style="font-size: 1.3rem; margin-bottom: 2rem; color: var(--text-primary);">
+                                <i data-lucide="sparkles" style="color: var(--accent); vertical-align: middle; margin-right: 0.5rem;"></i> Smart Calculation Analysis
+                            </h2>
+
+                            <div class="calc-result-summary">
+                                <div class="result-metric-card">
+                                    <div class="result-metric-lbl">Your BMI</div>
+                                    <div class="result-metric-val" id="calc-bmi-output">23.0</div>
+                                </div>
+                                <div class="result-metric-card">
+                                    <div class="result-metric-lbl">BMR (Basal Rate)</div>
+                                    <div class="result-metric-val"><span id="calc-bmr-output">1,540</span> <span class="result-metric-unit">kcal</span></div>
+                                </div>
+                                <div class="result-metric-card">
+                                    <div class="result-metric-lbl">TDEE (Daily Burn)</div>
+                                    <div class="result-metric-val"><span id="calc-tdee-output">2,118</span> <span class="result-metric-unit">kcal</span></div>
+                                </div>
+                            </div>
+
+                            <div class="bmi-status-verdict" id="calc-bmi-status-box">
+                                Body Mass Index: Normal Weight
+                            </div>
+
+                            <div class="bmi-gradient-scale-container">
+                                <div class="bmi-slider-pointer" id="calc-bmi-pointer-marker">
+                                    <span class="lbl-bmi" id="calc-bmi-pointer-value">23.0</span>
+                                    <div class="arrow"></div>
+                                </div>
+                                <div class="bmi-gradient-bar"></div>
+                                <div class="bmi-labels">
+                                    <span>&lt; 18.5 (Under)</span>
+                                    <span>18.5 - 24.9 (Healthy)</span>
+                                    <span>25 - 29.9 (Over)</span>
+                                    <span>30+ (Obese)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="border-top: 1px solid var(--border); padding-top: 1.5rem; margin-top: 1.5rem;">
+                            <div style="margin-bottom: 1.25rem;">
+                                <div style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.5rem;">Your Goal Daily Calorie Target:</div>
+                                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                                    <input type="number" class="form-input" id="calc-goal-target-calories" value="2000" style="width: 140px; font-weight: 700; text-align: center; font-size: 1.1rem; color: var(--primary);">
+                                    <span style="font-size: 0.95rem; font-weight: 500; color: var(--text-secondary);">kcal per day</span>
+                                </div>
+                            </div>
+                            
+                            <button class="btn-primary" id="btn-sync-calorie-goal" style="width: 100%; padding: 1rem;">
+                                <i data-lucide="refresh-cw"></i> Sync Target to Dashboard Target
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <div class="modal-overlay" id="workout-addition-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">
+                    <i data-lucide="plus-circle" style="color: var(--primary); vertical-align: middle; margin-right: 0.4rem;"></i> Add Custom Workout
+                </h3>
+                <button class="btn-close-modal" id="btn-close-workout-modal">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <form id="workout-addition-form" novalidate>
+                <div class="form-group">
+                    <label class="form-label" for="workout-day-select">Target Day</label>
+                    <select class="form-input" id="workout-day-select" style="padding-top: 0.65rem; padding-bottom: 0.65rem;">
+                        <option value="Monday">Monday</option>
+                        <option value="Tuesday">Tuesday</option>
+                        <option value="Wednesday">Wednesday</option>
+                        <option value="Thursday">Thursday</option>
+                        <option value="Friday">Friday</option>
+                        <option value="Saturday">Saturday</option>
+                        <option value="Sunday">Sunday</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="workout-name-input">Exercise / Activity Name</label>
+                    <input class="form-input" type="text" id="workout-name-input" placeholder="e.g. Vinyasa Flow Yoga" required>
+                    <div class="error-hint" id="workout-error-name">Please specify a valid activity name (min 3 chars).</div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="workout-duration-input">Duration (minutes)</label>
+                        <input class="form-input" type="number" id="workout-duration-input" placeholder="e.g. 45" min="5" max="300" required>
+                        <div class="error-hint" id="workout-error-duration">Must be between 5 and 300.</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="workout-intensity-select">Intensity Level</label>
+                        <select class="form-input" id="workout-intensity-select" style="padding-top: 0.65rem; padding-bottom: 0.65rem;">
+                            <option value="light">Light (4 kcal/min)</option>
+                            <option value="moderate" selected>Moderate (7 kcal/min)</option>
+                            <option value="vigorous">Vigorous (11 kcal/min)</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 1.5rem; font-weight: 500;">
+                    <i data-lucide="info" width="14" height="14" style="vertical-align: middle; margin-right: 0.25rem;"></i> Estimated calories burned will be calculated based on duration and intensity.
+                </div>
+                
+                <button type="submit" class="btn-primary" style="width: 100%;">
+                    <i data-lucide="plus"></i> Add to Workout Planner
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
